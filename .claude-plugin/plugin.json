@@ -17,5 +17,7 @@
     "dashboard",
     "slides",
     "collaboration"
-  ]
+  ],
+  "license": "MIT",
+  "privacyPolicyUrl": "https://docs.capricode.ch/privacy"
 }

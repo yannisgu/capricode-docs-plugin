@@ -34,5 +34,8 @@ custom connector with the URL `https://docs.capricode.ch/mcp`
 - Terms: https://docs.capricode.ch/terms
 - Support: support@capricode.ch
 
+The plugin files (skill and configuration) are under the MIT license; the
+Capricode Docs service itself is not part of this repository.
+
 This repository is generated from the Capricode Docs service repository
 (`distribution/build.sh`); changes made here are overwritten.
