@@ -36,3 +36,27 @@ null}` forks. Templates belong to a space: owners of the space register a doc
 in it as a template (`update {template: {title, description}}`); it shows in
 the New menu of that space's folders, for everyone who can see it, and in
 `list {templates: true}` (with `in`, only that folder's space's).
+
+A template with children brings them: `create {template}` (and
+`publish_doc_code {doc, template}` on an existing doc) copies the template's
+child docs recursively, each with its code, records and references and
+following its counterpart in the template; folders come as folders. Files and
+links are never copied (a copied reference still points at the template's
+file). At most 200 docs per copy, 5 levels deep (400 otherwise). Publishing
+code to a template's child updates the copies that follow it, also through a
+chain (a task in a project template that follows a Task template). The
+template's structure isn't synced: a child added to it later doesn't appear in
+existing copies. Plan a board's children with a `doc.json` of
+`{"sync": "with-children"}` (a task) and keep the board itself `always`.
+
+# Children
+
+Any doc can have children (files, docs, links); a doc without code is a
+folder. `lm.children.list({kind, where, order_by, limit, offset})` filters on
+the child's own fields: `name`, `kind`, `code` (null for a folder), `size`,
+`content_type`, `created_at`, `updated_at`, `created_by`, `updated_by`,
+`media.duration`, … (`kind` also takes `"page"` and `"folder"`). Default order:
+docs and links first, then files, by name; at most 1000 per call (default
+200). Writes (`create`, `upload`) need edit access on the doc. A `doc.json`
+of `{"sync": "with-children"}` keeps a page out of the sync clients until it
+gets its first child.
