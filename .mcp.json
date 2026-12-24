@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "capricode-docs": {
+      "type": "http",
+      "url": "https://docs.capricode.ch/mcp"
+    }
+  }
+}

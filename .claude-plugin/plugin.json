@@ -1,0 +1,21 @@
+{
+  "name": "capricode-docs",
+  "version": "1.0.0",
+  "description": "Create, read, change and share live documents and files in Capricode Docs: run sheets, trackers, dashboards and slides in personal and company spaces.",
+  "author": {
+    "name": "Yannis Güdel",
+    "email": "support@capricode.ch",
+    "url": "https://docs.capricode.ch"
+  },
+  "homepage": "https://docs.capricode.ch/connect",
+  "repository": "https://github.com/yannisgu/capricode-docs-plugin",
+  "keywords": [
+    "documents",
+    "docs",
+    "files",
+    "run sheet",
+    "dashboard",
+    "slides",
+    "collaboration"
+  ]
+}

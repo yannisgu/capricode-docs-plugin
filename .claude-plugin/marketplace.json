@@ -1,0 +1,15 @@
+{
+  "name": "capricode-docs",
+  "owner": {
+    "name": "Yannis Güdel",
+    "email": "support@capricode.ch"
+  },
+  "plugins": [
+    {
+      "name": "capricode-docs",
+      "source": "./",
+      "description": "Create, read, change and share live documents and files in Capricode Docs: run sheets, trackers, dashboards and slides in personal and company spaces.",
+      "version": "1.0.0"
+    }
+  ]
+}
