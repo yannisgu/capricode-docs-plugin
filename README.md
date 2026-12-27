@@ -1,21 +1,24 @@
 # Capricode Docs plugin for Claude
 
-[Capricode Docs](https://docs.capricode.ch) keeps live documents and files in
-personal and company spaces: run sheets, trackers, dashboards and slide decks
-that update for everyone at once. This plugin connects Claude to it:
+[Capricode Docs](https://docs.capricode.ch) holds documents and files in a
+personal space and in company spaces you share with your team. A doc can be
+rich text, a slide deck, a spreadsheet, a whiteboard, or a small web page with
+its own data, such as a run sheet or a task tracker.
 
-- **Connector**: the remote MCP server `https://docs.capricode.ch/mcp`
-  (sign in with your Capricode Docs account; OAuth, no API key).
-- **Skill** `capricode-docs`: how to build docs (code, data, references,
-  templates) with the connector's tools.
+The plugin has two parts:
 
-Claude works as you, with exactly your permissions. Every change is recorded in
-the doc's history under your name; disconnect any time in Capricode Docs →
-Settings.
+- The connector to the remote MCP server `https://docs.capricode.ch/mcp`. You
+  sign in with your Capricode Docs account through OAuth. There is no API key.
+- The skill `capricode-docs`, which tells Claude how to build docs (code, data,
+  references, templates) with the connector's tools.
+
+Claude works as you and can do only what your account can do. Every change
+appears in the doc's history under your name. To disconnect Claude, revoke its
+app token in Capricode Docs under Settings.
 
 ## Install
 
-Claude Code:
+In Claude Code:
 
 ```
 /plugin marketplace add yannisgu/capricode-docs-plugin
@@ -24,18 +27,18 @@ Claude Code:
 
 Then run `/mcp`, pick `capricode-docs` and sign in.
 
-Claude on the web and Desktop: add the connector from the directory, or as a
-custom connector with the URL `https://docs.capricode.ch/mcp`
-([how](https://docs.capricode.ch/connect)).
+In Claude on the web and in Claude Desktop, add the connector from the
+directory, or add a custom connector with the URL
+`https://docs.capricode.ch/mcp` ([how](https://docs.capricode.ch/connect)).
 
 ## Privacy and support
 
 - Privacy policy: https://docs.capricode.ch/privacy
-- Terms: https://docs.capricode.ch/terms
+- Terms of use: https://docs.capricode.ch/terms
 - Support: contact@capricode.ch
 
-The plugin files (skill and configuration) are under the MIT license; the
-Capricode Docs service itself is not part of this repository.
+The plugin files (the skill and the configuration) are under the MIT license.
+The Capricode Docs service is not part of this repository.
 
-This repository is generated from the Capricode Docs service repository
-(`distribution/build.sh`); changes made here are overwritten.
+`distribution/build.sh` in the Capricode Docs service repository generates this
+repository and overwrites any change made here.

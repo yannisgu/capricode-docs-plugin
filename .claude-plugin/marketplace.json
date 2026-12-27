@@ -1,6 +1,6 @@
 {
   "name": "capricode-docs",
-  "description": "Capricode Docs for Claude: live documents and files in personal and company spaces.",
+  "description": "The Capricode Docs plugin for Claude: a connector to your docs and files, and a skill for building docs.",
   "owner": {
     "name": "Yannis Güdel",
     "email": "contact@capricode.ch"
@@ -9,7 +9,7 @@
     {
       "name": "capricode-docs",
       "source": "./",
-      "description": "Create, read, change and share live documents and files in Capricode Docs: run sheets, trackers, dashboards and slides in personal and company spaces.",
+      "description": "Find, read, create, change and share docs and files in Capricode Docs: notes, slides, sheets, whiteboards, run sheets and trackers in personal and company spaces.",
       "version": "1.0.0"
     }
   ]
