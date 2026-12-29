@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presentation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <main class="wrap" id="wrap">
+    <section class="slide" id="slide" aria-live="polite"></section>
+    <div class="overview" id="overview" hidden></div>
+  </main>
+  <aside class="notes" id="notes" hidden></aside>
+  <aside class="inspector" id="inspector" hidden aria-label="Design"></aside>
+  <!-- The bar: where you are (left), what this mode is for (middle),
+       the mode switches (right). Icons get their labels on wider frames. -->
+  <footer class="bar" id="bar">
+    <div class="nav">
+      <button id="prev" class="ic" aria-label="Previous slide" title="Previous (←)" data-icon="prev"></button>
+      <button id="count" class="count" aria-label="Slide overview" title="All slides (O)" aria-pressed="false"><span data-icon="grid"></span><span id="count-text">–</span></button>
+      <button id="next" class="ic" aria-label="Next slide" title="Next (→)" data-icon="next"></button>
+    </div>
+    <div class="mid view-only">
+      <span class="live" id="live" hidden><span class="dot"></span><span class="who" id="live-who"></span>
+        <button id="follow" aria-pressed="true" title="Jump to the presenter's slide">Following</button></span>
+    </div>
+    <div class="mid edit-only">
+      <button id="add" aria-label="New slide" title="New slide after this one" aria-haspopup="menu"><span data-icon="plus"></span><span class="lbl">Slide</span><span data-icon="down" class="caret"></span></button>
+      <button id="image" class="wide-only" aria-label="Image" title="Put an image from Capricode Docs on this slide"><span data-icon="image"></span><span class="lbl">Image</span></button>
+      <button id="design" aria-label="Design" class="narrow-only" aria-pressed="false" title="Design of the selected element"><span data-icon="sliders"></span><span class="lbl">Design</span></button>
+    </div>
+    <div class="end">
+      <button id="notes-btn" class="ic wide-only view-only" aria-label="Speaker notes" title="Speaker notes (N)" aria-pressed="false" data-icon="notes"></button>
+      <button id="full" class="ic wide-only view-only" aria-label="Full screen" title="Full screen (F)" data-icon="expand"></button>
+      <button id="more" class="ic" aria-label="More" title="More" aria-haspopup="menu" data-icon="more"></button>
+      <button id="edit" aria-label="Edit" class="view-only wide-only" title="Edit the slides (E)"><span data-icon="edit"></span><span class="lbl">Edit</span></button>
+      <button id="present" class="primary view-only" title="Everyone following sees your slide (P)"><span data-icon="play"></span><span class="lbl" id="present-lbl">Present</span></button>
+      <button id="done" class="primary edit-only" title="Stop editing (Esc)">Done</button>
+    </div>
+  </footer>
+</div>
+<!-- Phones, while writing in a text: its style at the top; the checkmark ends write mode. -->
+<!-- Icons in the app's style (web/icons.svg: 24px grid, 1.8 outline strokes). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-color" viewBox="0 0 24 24"><path d="m6.5 17 5.5-13 5.5 13M8.6 12.5h6.8"/></symbol>
+  <symbol id="i-smaller" viewBox="0 0 24 24"><path d="m14 12 4 4 4-4M18 16V7M2 16l4-11 4 11M3.3 13h5.4"/></symbol>
+  <symbol id="i-bigger" viewBox="0 0 24 24"><path d="m14 11 4-4 4 4M18 16V7M2 16l4-11 4 11M3.3 13h5.4"/></symbol>
+  <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h6.5a3.5 3.5 0 0 1 0 7H7zM7 12h7.5a3.5 3.5 0 0 1 0 7H7z"/></symbol>
+  <symbol id="i-italic" viewBox="0 0 24 24"><path d="M19 4h-9M14 20H5M15 4 9 20"/></symbol>
+  <symbol id="i-upper" viewBox="0 0 24 24"><path d="m3 15 4-8 4 8M4 13h6M15 11h4.5a2 2 0 0 1 0 4H15V7h4a2 2 0 0 1 0 4"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M21 6H3M15 12H3M17 18H3"/></symbol>
+  <symbol id="i-align-center" viewBox="0 0 24 24"><path d="M21 6H3M17 12H7M19 18H5"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M21 6H3M21 12H9M21 18H7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+<div class="stylebar" id="stylebar" role="toolbar" aria-label="Text style" hidden>
+  <div class="sb-colors" id="sb-colors" hidden></div>
+  <div class="sb-panel">
+    <div class="sb-tools">
+      <button data-act="color" class="sb-color" tabindex="-1" aria-label="Color" title="Color"><svg class="i" aria-hidden="true"><use href="#i-color"/></svg><i id="sb-swatch"></i></button>
+      <span class="sep" aria-hidden="true"></span>
+      <button data-act="smaller" tabindex="-1" aria-label="Smaller" title="Smaller"><svg class="i" aria-hidden="true"><use href="#i-smaller"/></svg></button>
+      <span class="sb-size" id="sb-size" title="Size (points on a 13.3-inch slide)"></span>
+      <button data-act="bigger" tabindex="-1" aria-label="Bigger" title="Bigger"><svg class="i" aria-hidden="true"><use href="#i-bigger"/></svg></button>
+      <span class="sep" aria-hidden="true"></span>
+      <button data-act="bold" tabindex="-1" aria-label="Bold" title="Bold"><svg class="i" aria-hidden="true"><use href="#i-bold"/></svg></button>
+      <button data-act="italic" tabindex="-1" aria-label="Italic" title="Italic"><svg class="i" aria-hidden="true"><use href="#i-italic"/></svg></button>
+      <button data-act="upper" tabindex="-1" aria-label="Uppercase" title="Uppercase"><svg class="i" aria-hidden="true"><use href="#i-upper"/></svg></button>
+      <button data-act="align" id="sb-align" tabindex="-1" aria-label="Align" title="Align"><svg class="i" aria-hidden="true"><use href="#i-align-left"/></svg></button>
+    </div>
+    <button data-act="done" class="sb-done" tabindex="-1" aria-label="Done" title="Done"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -70,11 +70,42 @@ lm.fields.subscribe((f) => …)
 const invoices = await lm.query({where: {"fields.type": "invoice", "fields.status": {ne: "paid"}}, order_by: "fields.due"})
 // each: {id, title, fields, parent: {id, title}, depth, …}; in: "space" (default) | "parent" | "self" | id
 lm.query.subscribe({where: {"fields.type": "task"}}, (tasks) => render(tasks))   // live
-const node = await lm.create({parent: projectId, name: "R-2026-118", template, fields: {...}, data: {lines: {...}}})
+await lm.query({where: {"fields.type": "equipment"}, search: "sony fx", search_in: ["title", "fields.number"]})   // every word, accents ignored, best first
+const node = await lm.create({parent: projectId, name: "R-{number}", template, fields: {...}, data: {lines: {...}}})
+// node.fields.number: "118", given by the service (doc.json "sequences", below)
+await lm.trash(node.id)   // to the trash (editor as viewer ∩ doc; never this doc or above it; restorable)
 ```
 
 - Give each kind of doc a `type` field (`project`, `invoice`, `task`) and
   query by it; keep fields small (64 fields, 16 KB).
+- **Numbers** (invoice, quote, project, item numbers) come from the
+  service, never from the page (max + 1 over a query hands out the same
+  number twice and only counts what the person sees). Declare them in the
+  type's `doc.json`; every doc made with that code gets the next number of
+  the space's counter in the field when it is empty:
+
+  ```json
+  {"sequences": {"number": [
+    {"when": {"type": "invoice"}, "counter": "invoice", "format": "R-{yyyy}-{n:3}"},
+    {"when": {"type": "quote"}, "counter": "quote"}
+  ]}}
+  ```
+
+  `counter` may use `{yyyy}`, `{yy}` and fields (`"{type}"`; a counter per
+  year: `"invoice-{yyyy}"`); `format` (default `"{n}"`) `{n}`, `{n:4}`
+  (zero-padded), `{yyyy}`, `{yy}`. `{number}` in the name (and title) of
+  `lm.create` is filled in; `lm.create` returns the fields. A number given
+  at creation is kept and the counter counts on after it (a quote's new
+  version passes its number; imports keep theirs); copies of a template
+  get their own, templates none. Owners set the next number with `PUT
+  /api/spaces/{id}/counters/{name} {"next"}`. Doc functions share the
+  counters (`lm.counter(name)`).
+- Big collections (hundreds of people, products, items of equipment, each
+  with its own details) are **a doc per item** with its facts in fields,
+  not one long list in records or fields: queries find them, each has its
+  page, and a picker searches them with `search` (cdoc's `bindQuery` hooks a
+  `<cdoc-combobox>` to it). Records stay for what belongs to one doc
+  (a project's lines, an item's serial numbers).
 - Values that follow from the records (totals, counts, sums) are **formula
   fields**, not something the page writes (see below).
 - Registered templates (and docs below them) are left out of queries;

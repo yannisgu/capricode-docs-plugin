@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website</title>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<!-- The editors' view (doc.json views.editor): the site as it will look,
+     texts written in place, blocks added, moved and set up here. Viewers and
+     the published site get site.js's pages instead (views.viewer: "web"). -->
+<div id="bar" class="ed-top" role="toolbar" aria-label="Website">
+  <label class="ed-page">Page
+    <select id="page" aria-label="Page"></select>
+  </label>
+  <button id="add-page" class="ed-btn" type="button">New page</button>
+  <button id="page-settings" class="ed-btn" type="button">Page settings</button>
+  <span class="ed-grow"></span>
+  <button id="site-settings" class="ed-btn" type="button">Site settings</button>
+</div>
+<div id="canvas" class="ed-canvas"></div>
+
+<dialog id="panel" class="ed-panel">
+  <form method="dialog" id="panel-form">
+    <h2 id="panel-title"></h2>
+    <div id="panel-fields"></div>
+    <div class="ed-actions">
+      <button id="panel-delete" class="ed-btn danger" type="button" hidden>Delete page</button>
+      <span class="ed-grow"></span>
+      <button class="ed-btn primary" value="ok">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="add-menu" class="ed-menu" role="menu" hidden></div>
+
+<script type="module" src="editor.js"></script>
+</body>
+</html>

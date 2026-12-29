@@ -1,0 +1,6 @@
+{
+  "views": { "editor": "editor.html", "viewer": "web" },
+  "outputs": {
+    "web": { "from": "site.js", "label": "Website (zip of its pages)" }
+  }
+}

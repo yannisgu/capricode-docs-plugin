@@ -41,17 +41,26 @@ Ask which folder to use when it isn't clear; never guess a space.
    template's code, sample data and references, and follows its code updates.
    A template's child docs come along (a "Project" brings its Tasks and
    Meeting notes), each following its counterpart; its files never do.
+   Entries with `type` (the built-in ones, and the types of packages
+   installed in the folder) make a **doc of a type**: `create {kind: "doc",
+   folder, name, type: "<type>", package: "<package>"}` (as the entry's `use`
+   says). Such a doc runs its package's code and moves with the package's new
+   versions; `get` shows its `type`.
 2. Otherwise write the code yourself: a folder of plain files with an
    `index.html` (no build step, no bundler). Keep it to a few files:
    `index.html`, `app.js`, `style.css`.
 3. **Preview before you publish**: `preview_doc {files, data}` (or
    `{doc, edits}` for a change) returns a link that works without a login for
-   an hour, plus `warnings`. Fix every warning. Open the link in a browser if
-   you have one (screenshots, console); otherwise give it to the person to
+   an hour, plus `warnings`. Fix every warning. Then `check_doc {preview_id}`:
+   the service loads the page in its browser and returns its console
+   `errors` (exceptions, failed loads, blocked scripts) and `warnings`, with
+   file and line; fix them and check again until `ok`. Open the link in a
+   browser if you have one (screenshots); otherwise give it to the person to
    look at. Change it with `preview_doc {preview_id, edits}`: same link.
 4. Create or publish: `create {kind: "doc", folder, name, icon, files, data}`
    for a new doc, `publish_doc_code {doc, preview_id}` to publish exactly what
-   was previewed. Give the person the `web_url`.
+   was previewed; `check_doc {doc}` once more on the real data. Give the
+   person the `web_url`.
 5. **Give it an icon**: every doc and folder you create gets an `icon` that
    fits what it is, so people find it at a glance in lists and the path. One
    emoji (🧾 invoice, 📋 tasks, 🗓️ schedule, 📊 dashboard, 🎬 production,
@@ -89,6 +98,22 @@ send the files inline instead.
   one doesn't take them along (bookings, entries, anything tied to the
   original). Prefer one such doc per thing over a big array in a formula
   field when other docs need to look it up across the space.
+- Docs that only the company should see, below something shared wider (a
+  project's quotes and invoices while the project is shared with
+  freelancers): `doc.json` `{"restricted": "members"}`. Each doc made with
+  that code starts restricted: the space's members (people added to the
+  space itself) and its maker keep access, people shared in only on a
+  folder above don't. `"restricted": true` keeps out the members too (only
+  people added to the doc, and the space owners). It applies when the doc
+  is made; an existing doc is restricted in its Share dialog (or `PUT
+  /api/nodes/{id}/restricted {"restricted": true, "members": true}`). Pages
+  that list such docs (a ledger) need a grant on the space to reach them.
+- Entries people make for themselves but others mustn't see (time logged by
+  a freelancer): a template with `{"listed": false, "restricted": "members"}`
+  and a doc function with `runAs: "doc"` that makes the entry from it
+  (`lm.create`; the doc reaches the template, the person needn't). The
+  caller is the new doc's maker and keeps it: members see every entry, each
+  freelancer only their own. `ctx.caller` (`{id, name}`) says who called.
 - A whole structure can be a template: a project doc with a Tasks doc
   (its code shows its children as a board) and a Meeting notes folder.
   Making a doc from it copies the child docs too (up to 200 docs, 5 levels;
@@ -157,8 +182,9 @@ send the files inline instead.
 
 ## Writing the code
 
-The page runs in a sandboxed frame: its own opaque origin, **no network, no
-cookies, no storage**. Everything goes through `window.lm`, injected
+The page runs in a sandboxed frame: its own opaque origin, **no cookies, no
+storage, and no network but the media URLs it is given** (`fetch` of the URLs
+`lm.files` gives: a file's text or JSON, a rendition's data; never the API). Everything goes through `window.lm`, injected
 before your scripts run. **A doc's code reaches only its own doc, the docs
 below it and what it references**, whoever opens it; `lm.query` over the
 space or the parent, `lm.fields.set({doc})` and `lm.create({parent})`
@@ -180,6 +206,9 @@ items.subscribe((recs) => render(recs))   // now and after every change, also by
 await items.add({title: "Line check"})     // → id
 await items.set(id, {...}); await items.update(id, {done: true}); await items.delete(id)
 await items.list(); await items.get(id)
+await lm.db.batch([{op: "delete", collection: "lines", id}, {op: "update", collection: "groups", id: g, data: {n: 2}}])
+                                    // several writes, any collections: one change, all or none, one undo step (1–500)
+await lm.rename("Sony FX6")          // this doc's name and title (tree, search, links); no / or \, free in its folder
 // record: {id, collection, data: {...}, createdAt, updatedAt, createdBy: {name}, updatedBy: {name}}
 lm.refs.logo.url                    // references: {key: {url, thumbnail_url, preview_url, download_url, name, kind, content_type, missing, children}}
 lm.refs.subscribe((refs) => …)      // now and when a reference or the file behind it changes
@@ -188,6 +217,10 @@ lm.refs.subscribe((refs) => …)      // now and when a reference or the file be
 // .hero { background-image: var(--ref-logo) }               CSS: --ref-<key>, --ref-<key>-thumbnail
 await lm.files.url("logo")          // the same permanent URL; {what: "thumbnail" | "preview" | "download", child}
 await lm.files.list("photos")       // files in a referenced folder, each with url, thumbnail_url
+await lm.files.rendition("clip", "preview", {wait: true})   // → {status: "ready"|"making"|"none"|"failed", url, meta, data, stale, remaking}; wait: until made or remade
+                                    // well-known: "media" (data: duration, width, height, codecs), "thumbnail",
+                                    // "preview" (H.264 ≤720p, a key frame every second: seek to frames), "peaks" (audio);
+                                    // another name: this doc's own job output with to: "rendition" (other keys: its options)
 await lm.files.pick({accept: "image"})   // the person chooses a file → {key, ref} or null
 lm.ui.toast("Saved")
 // Phones: while the person types, lm.ui.writing(true) hides the host's top bar (false: back);
@@ -200,6 +233,11 @@ await lm.children.list({kind: "page", where: {name: {contains: "Q3"}}, order_by:
 lm.children.subscribe((kids) => render(kids), {kind: "file"})   // now and whenever a child is added, renamed, moved or deleted
 await lm.children.create({name: "Sound check", template: "<doc id>"})   // a child doc (a folder without template); editors
 await lm.children.upload({accept: "image"})   // the person chooses files; they are uploaded into this doc
+await lm.children.upload({accept: "video/*", into: folderId, files})   // into a folder below the doc; files the person dropped,
+                                               // pasted or chose on the page: no dialog. Call it in that drop/paste/change
+                                               // handler (within 10 s; made-up Files are refused); accept applies to them
+await lm.files.add(folderId, {key: "assets"})   // a reference to a node below the doc (a folder it made), for lm.files.list/rendition;
+                                               // nothing restricted from the doc down to it (everyone who sees the doc sees it)
 lm.children.open(id)                // the host opens the child (a doc, a folder, or a file in the viewer)
 // Comments: the host page shows and writes them (a side panel); the doc marks what its elements show.
 <h2 data-lm-comment="slides/${id}/title">      // this element shows field "title" of record slides/<id>
@@ -210,6 +248,16 @@ lm.comments.count({record: ["slides", id]})    // open threads on that record (a
 lm.comments.open({record: ["slides", id], quote: title})   // the panel at that place
 lm.comments.subscribe((threads) => …)          // [{id, anchor, quote, resolved, by, excerpt, replies}]
 lm.comments.ui({badges: false})                // parts off: badges, hover, select
+// A part with its own Comment (your selection bar, a block menu): data-lm-comment-ui="badges" on it
+// keeps only the badges there, so there's one Comment button, not two (<cdoc-text> does this itself)
+lm.comments.available                          // false where the viewer can't comment (view link, published page)
+// Comments on a file the doc references (a render to review, a clip), as the viewer ∩ the doc:
+const c = lm.comments.of("render")             // also lm.comments.of("stills", {child: fileId}) for a file in a referenced folder
+c.subscribe((threads) => …)                    // [{id, body, by, anchor: {kind: "time", t, t_end?} | …, resolved, replies: […]}]
+await c.add({body: "Logo too late", t: 12.5})  // at a time of a video or audio file (t_end for a range)
+await c.reply(threadId, "Fixed in v4"); await c.resolve(threadId)
+// Writes are the person's, shown "<Name> via <this doc>": only in the handler of their own click or key
+// press (a Post button, Enter), else refused; one person mentioned at most, no groups
 // Presence: who else has the doc open (the host's bar shows their faces) and what each is on.
 // The doc decides what "on" means and shows it (e.g. a frame in their colour round a cell).
 lm.presence.set({cell: "B3"})                  // what this viewer is on (any JSON, max 2 KB); null: nothing
@@ -224,14 +272,12 @@ lm.presence.onFollow((person) => show(person)) // the viewer follows someone (th
 await lm.undo.group(async () => { … }, {label: "deleting a slide"})   // its writes (also after awaits): one step
 lm.undo.onApply(({redo, label, places}) => show(places[0]))   // after an undo/redo: places [{collection, id} | {fields}]
 lm.undo.subscribe(({canUndo, canRedo, undo, redo}) => …)      // for buttons of the doc's own; lm.undo(), lm.redo()
-// Exports: declare them in doc.json {"exports": [{"id": "pdf", "label": "PDF", "kind": "print"},
-// {"id": "csv", "label": "CSV", "kind": "file", "type": "text/csv", "ext": "csv"}]}; the doc's ⋯ menu
-// offers "Export as PDF"/"Export as CSV…" (download, or a new file next to the doc). Don't add buttons of your own.
-// The tool export_doc {doc, export, save_to?} renders one on the service (the same handlers, read-only data).
-lm.export.on("csv", async () => new Blob([csvText], {type: "text/csv"}))   // "file": Blob, string or {data, name?, type?}
-lm.export.on("pdf", () => { buildPages(); return () => removePages(); })  // "print": optional; pages for @media print
-                                               // (@page size, one element per page); <html data-lm-render="print">
-                                               // and the light theme while it prints
+// Outputs (what the doc makes of itself): declare them in doc.json, see "Outputs and views" below.
+// The doc's ⋯ menu offers "Export as …" (download, or a new file next to the doc). Don't add buttons of your own.
+lm.export.on("csv", async () => new Blob([csvText], {type: "text/csv"}))   // made by the page: Blob, string or {data, name?, type?}
+lm.export.on("pdf", () => { buildPages(); return () => removePages(); })  // a PDF of the page: optional; pages for
+                                               // @media print (@page size, one element per page); <html
+                                               // data-lm-render="print"> and the light theme while it prints
 ```
 
 Rules (`warnings` point them out):
@@ -239,9 +285,61 @@ Rules (`warnings` point them out):
 - No `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`,
   `sessionStorage`, `indexedDB`, cookies. State that matters goes into
   `lm.db`; view state (current slide, filters) stays in memory.
-- Scripts and styles only from the doc's own files or cdnjs.cloudflare.com,
-  cdn.jsdelivr.net, unpkg.com (exact versions), fonts from Google Fonts.
+- Scripts and styles only from the doc's own files, the service's `/ui/`
+  (cdoc, below) or cdnjs.cloudflare.com, cdn.jsdelivr.net, unpkg.com (exact
+  versions), fonts from Google Fonts.
   ES modules: `import x from "https://cdn.jsdelivr.net/npm/x@1.2.3/+esm"`.
+- Code shared between docs lives in packages (`<owner>/<name>`, owner a
+  space's handle or `capricode`): `import { x } from
+  "pkg:acme/kit/lib/kit.js"` (`@main` implied; `pkg:acme/kit@beta/…` a
+  branch, `pkg:acme/kit@1a2b3c4/…` a commit), also in `src`/`href` and CSS
+  `url()`. Publishing pins each import in the code's `code.lock` (don't edit
+  it); a later publish keeps the pinned commits, `publish_doc_code
+  {update_imports: true}` moves branch imports to the newest commit. An
+  import that names no package you can read, or no file, refuses the publish
+  (`import_unresolved`): fix the address, don't copy the package's code in.
+- A package can declare **doc types**: `package.json` `{"name", "title",
+  "types": {"<type>": {"title", "description", "icon", "menu"}}}` and a folder
+  `types/<type>/` per type (a doc's code, plus an optional `seed.json` with its
+  first records); shared files elsewhere in the package (`lib/kit.js`) are
+  imported by relative paths (`../../lib/kit.js`). `packages {in: folder}`
+  lists what is installed in a folder (nearest first; `capricode/docs`
+  everywhere), `packages {in, install: "<owner>/<name>"}` installs one (its
+  types appear in the New menu there). Docs of a type move with each new
+  commit of the package (another space's package: after `packages
+  {installation, approve: true}`); `packages {doc, keep: true}` holds one at
+  its version, `{doc, commit}` rolls it back. Changing a doc of a type with
+  `publish_doc_code` gives it changes of its own (merged with the type's
+  later versions); to change the type for every doc, publish the package.
+  A type's docs reach what a **type grant** gives them (instead of a grant
+  per doc): `share {id: node, type: "<type>", role}` (the nearest
+  installation applying at the node, or `installation`), e.g. a website's
+  pages reading the site doc above them. They have it while they run the
+  type's code unchanged and whoever published that version sees the node
+  too: a doc with code of its own, or a version published by someone
+  without that access, reaches nothing through it. A type's page makes
+  docs of a type with `lm.create({parent, name, type: "<type>", fields,
+  data})` (the nearest installation applying at `parent` that has it).
+- A package can also hold **file handlers** (what makes the thumbnails,
+  previews, media info and peaks of files): `package.json` `"handlers":
+  {"<name>": "handlers/<name>"}`, each folder with a `handler.json`
+  (`match` types/extensions, `renditions` → job outputs, `on_upload`,
+  `settings.schema`; see API.md § Renditions). Installed in a folder, a
+  handler applies to the files below (the nearest wins; the built-in Media
+  handler of `capricode/docs` everywhere else). Change how previews are made
+  for a folder with `packages {installation, settings: {handlers: {media:
+  {height: 1080}}}}` (or `packages {in, install: "capricode/docs",
+  settings}` there); `packages {in, remake: true}` remakes them all below.
+- A handler can **show** files too: `"viewer": "viewer.html"` in its
+  `handler.json`, a page of its folder that runs in the doc sandbox inside
+  the file viewer for the files it matches (the nearest handler with a
+  viewer opens them; "Open with" lists the others and the built-in viewer).
+  It gets the file as `lm.file` (`name`, `type`, `size`, `url` for
+  `<video>`/`<img>`, `media`, `await lm.file.read(start, end)` bytes,
+  `await lm.file.text()`, `lm.file.rendition("preview")`), nothing else and
+  no writes. A handler may be a viewer alone (no `renditions`). Example: the
+  built-in Subtitles viewer (`.srt`, `.vtt`) in
+  `packages/capricode-docs/handlers/subtitles/`.
 - Images and media: put the file in Capricode Docs, reference it
   (`add_ref {doc, node, key: "logo"}`), then use `<img data-lm-ref="logo">`,
   `background-image: var(--ref-logo)` or `lm.refs.logo.url`: permanent URLs,
@@ -266,9 +364,162 @@ Rules (`warnings` point them out):
   `lm.comments.onAnchor` to bring the record into view (go to its slide,
   open its tab or row); the runtime then scrolls to the element and flashes
   it. A click that ends a text selection shouldn't trigger navigation
-  (check `document.getSelection().isCollapsed`).
+  (check `document.getSelection().isCollapsed`). Where the viewer can't
+  comment (view link, published page) the runtime draws none of this; show
+  your own comment buttons only when `lm.comments.available`.
+  Comments on referenced files (`lm.comments.of(key)`) are the files' own
+  threads (the file viewer shows them too); on video and audio they take a
+  time (`t`, `t_end` in seconds): show them as marks on your timeline.
 - Make it work at phone width and in dark mode
   (`document.documentElement.dataset.theme` is "light" or "dark").
+
+**Outputs and views** (`doc.json`). One rule for names: `x.html` is a page
+of the code (a browser, `window.lm`), `x.js` a module (runs on the service:
+no DOM, relative imports of the code's own files only; an output module may
+read with `lm.query(q)` and `lm.doc(id)`, synchronous, as the viewer ∩ the
+doc, like functions), a name without an extension an output.
+
+```json
+{"outputs": {"csv": {"from": "csv.js", "label": "CSV"},
+             "pdf": {"label": "PDF", "type": "application/pdf"},
+             "web": {"from": "site.js", "label": "Website"}},
+ "views": {"editor": "editor.html", "viewer": "web"}}
+```
+
+- An output `from` a module: `export default function (doc, options, urls)`
+  returns a string, bytes, `{data, type?, name?}`, or an object of
+  `/`-paths to those (a site: `"/"`, `"/about"`, `"/404"`). `doc` is
+  `{id, name, title, fields, collections: {name: [{id, data}]}, refs: {key:
+  {url, name, type, …}}, children: [{id, name, title, fields}], today, now,
+  timezone}` (the same as formulas and functions get). With
+  `"children": "tree"` on the output (`{"from": "site.js", "children":
+  "tree"}`) every doc below comes with its records, references and own
+  `children` (at most 500 docs, 8 levels): a site whose pages are docs
+  (each page its own doc with its own editor, nested like the addresses),
+  published together with everything below (afterwards each page can be
+  published alone from its Web panel, the others staying as they are on
+  the web; a new page is a draft until published); link pages with
+  `urls.base + "/about"`, the code's files (CSS, images) with `urls.assets +
+  "/site.css"`. Made on the service, the same for everyone; check it with
+  `preview_doc` (each module output comes with a `url`).
+- An output with `type` application/pdf or image/png and no `from` is the
+  page rendered (`lm.export.on` optional); without `from` and another type,
+  the page's `lm.export.on(name, …)` makes it.
+- `views`: what editors and viewers (also share links and the published
+  page) see; a page or an output's name; default `index.html`. Use it when
+  editing and showing differ: an editor page that writes records (a
+  WYSIWYG of blocks, a form) and a module that renders the result. A doc
+  whose viewers see an output is published as that output: plain pages at
+  `/w/<address>/`, `/w/<address>/about`, its `/404`.
+- Websites of several pages: load the **capricode-websites** skill (the
+  built-in Website template, its records and blocks, your own site from a
+  module, publishing).
+- `export_doc {doc, output, save_to?}` makes one on the service.
+- **Feed links** (a calendar to subscribe to, an RSS feed): a module output
+  (`{"ics": {"from": "ics.js", "type": "text/calendar", "ext": "ics"}}`)
+  that reads what it shows with `lm.query` (only for a person's own view,
+  export or feed link; published pages, previews and share links get the
+  doc input only: `lm.query` throws there) and takes its filters as
+  `options`. A button on the page gets the viewer's lasting link with
+  `await lm.feeds.link("ics", {options, label})` (only in the click's
+  handler) → `{url, webcal, …}`: show it with Copy and, for calendars, an
+  `<a href=webcal>` "Open in calendar app"; list and revoke with
+  `lm.feeds.list()` / `lm.feeds.revoke(id)`. Every fetch makes the output
+  again (kept a minute) as that person ∩ the doc. iCal: CRLF, lines folded
+  at 75 octets, `,` `;` `\` and newlines escaped, all-day
+  `DTSTART;VALUE=DATE` with `DTEND` the day after, a stable `UID` per
+  event, `DTSTAMP` in UTC.
+- **Job outputs** (long work: video, transcription, big files) run in a
+  container on a worker, minutes to hours, and their results become **new
+  files** (never replacing one; a name that exists gets " (1)"):
+  `{"outputs": {"proxy": {"label": "Proxy", "prepare": "jobs/proxy.js",
+  "run": "jobs/proxy.sh", "runtime": "2027.1"}}}`. `runtime` is the general
+  image (Debian, ffmpeg, Node, Python 3; `run` by extension .js/.py/.sh), or
+  `"image": "repo@sha256:…"` (pinned by digest, tags refused). `prepare`
+  (a module, 2 s, on the service) gets `(doc, options)` and returns the
+  request: `{size: "small"|"medium"|"large"|"xlarge", timeout: "2h",
+  estimate: {seconds}, inputs: {name: {ref: "<reference key or file id>",
+  read: "stream"|"copy"}}, outputs: {name: {to: "files"|"doc", name:
+  "clip.mp4", folder?: "<folder id>"|"parent"|"self", write:
+  "copy"|"stream", max: "2GB"}}, args}` (args ≤ 16 MB). Inputs must be
+  viewable by whoever starts it through the doc; result folders need editor
+  access of that person ∩ the doc (default folder: the doc's, which needs a
+  grant to the doc: `share` the folder with the doc as editor; `to: "doc"`
+  or folder `"self"` never does). The container has no network
+  but `$LM_IO` (`http://io`): it reads `/job/job.json` (args, inputs,
+  outputs with their `url`/`path`), `/in/<name>` (copy) or `GET
+  $LM_IO/in/<name>` with Range (stream), writes `/out/<name>` (copy) or
+  `PUT $LM_IO/out/<name>` (stream), may `POST $LM_IO/out/<name>/done` to
+  have a file made at once and `POST $LM_IO/progress {"done": 0.4,
+  "message"}`; `/work` is scratch, the rest read-only. Exit 0: done; else
+  failed with the end of stderr. Start it with `export_doc`, the ⋯ menu,
+  `lm.jobs.start(output, options)` (a page or `functions.js`); follow with
+  `lm.jobs.subscribe(cb)` / `lm.jobs.list()`, stop with `lm.jobs.cancel(id)`;
+  whoever started it gets a notification when it ends.
+- **Renditions** (a file made of one file, kept with it, not a new file in
+  a folder: a proxy, a waveform, a transcript): a job output whose prepare
+  returns `outputs: {proxy: {to: "rendition", of: "src", name:
+  "proxy.mp4"}}` with `inputs: {src: {ref: options.source.ref}}`; ask with
+  `lm.files.rendition("clip", "proxy", {height: 540})` (the options reach
+  prepare; `source` is added). One per file version and doc, readable only
+  through the doc; asked again with the same options it is kept, with other
+  options remade (the old one is served meanwhile); export `stale(r, now)`
+  from the prepare module to decide yourself (`false`, `"on_use"`,
+  `"now"`). The job may report metadata: `POST $LM_IO/out/<name>/meta
+  {"height": 540}` (in `r.meta`). Prefer the well-known `preview`,
+  `thumbnail`, `media` and `peaks` of every video and audio file when they
+  fit.
+
+**UI: use cdoc before writing your own widgets.** The service serves a
+UI package for doc pages at `/ui/<version>/` (root-relative, exact version;
+the current one is 1.4.0). It looks like the app (Schibsted Grotesk, the
+app's colours, light and dark, 44px targets on phones):
+
+```html
+<link rel="stylesheet" href="/ui/1.4.0/cdoc.css">
+<script type="module" src="/ui/1.4.0/cdoc.js"></script>
+<body class="cdoc">   <!-- base styles; without it only the cdoc- classes apply -->
+```
+
+- CSS first, all classes prefixed `cdoc-`: `cdoc-btn` (`primary`, `ghost`,
+  `small`), `cdoc-field` (label + native input/select/textarea), checkbox,
+  radio, `cdoc-switch`, `cdoc-seg`, `cdoc-tabs`, `cdoc-table` in
+  `cdoc-table-wrap` (`.num` for amounts), `cdoc-pill` (ok, warn, bad),
+  `cdoc-chip`, `cdoc-avatar`, `cdoc-kpis`, `cdoc-card`, `cdoc-facts`,
+  `cdoc-stack`/`cdoc-inline`/`cdoc-cols`, `cdoc-board`, `cdoc-notice`,
+  `cdoc-empty`; native `<dialog class="cdoc-dialog">` (a bottom sheet on
+  phones), `popover` menus, `<details>`.
+- Three components, only where CSS can't do it:
+  `<cdoc-combobox multiple creatable placeholder="…">` (`el.options = [{value,
+  label, hint?, group?}]`, set again when the data changes; or `el.search =
+  async (q, {signal}) => options` for big lists; `el.value`; event
+  `cdoc-change` with `detail.value`). Picking from docs (people, items,
+  projects: big collections are a doc per item, not one list in records)
+  is `import { bindQuery } from "/ui/1.4.0/lm.js"; bindQuery(el, {query:
+  {where: {"fields.type": "equipment"}}, searchIn: ["title",
+  "fields.number"], option: (d) => ({value: d.id, label: d.title, hint:
+  d.fields.number})})`: it searches `lm.query` as the viewer types (every
+  word, case and accents ignored, best first), pages, and labels values
+  chosen before; `<cdoc-date-range>` (`value {start,
+  end}` ISO dates, `single`), and `<cdoc-text>`: rich text in blocks (lists, to-dos, pictures, tables) like a
+  Note, one record per block in a collection of your doc:
+  `import { bindText } from "/ui/1.4.0/lm.js"; bindText(el, "notes",
+  {editable: () => lm.canEdit})`. It shows other people's carets and
+  selections (through `lm.presence`, under the key `cdocText`); a page that
+  also puts its own things in presence uses `setPresence(key, value)` from
+  the same `lm.js` instead of `lm.presence.set`, so neither overwrites the
+  other.
+- A bar of your own by selected text (formatting, actions): `import {
+  selectionBar } from "/ui/1.4.0/cdoc.js"; selectionBar(el, {show: (range) =>
+  …})` places it like `<cdoc-text>`'s bubble (once the selection is made,
+  above it, steady; `show` returns false to hide it). Don't position one by
+  hand on every selectionchange.
+- From a classic (non-module) script, import with an absolute URL:
+  `import(new URL("/ui/1.4.0/lm.js", document.baseURI).href)` (the frame's
+  base is opaque).
+- Types: `// @ts-check` and `/// <reference types="/ui/1.4.0/cdoc.d.ts" />`;
+  the runtime's are at `/ui/lm.d.ts`. Components warn in the console about
+  unknown attributes and wrong values: run `check_doc` after publishing.
 
 `examples/presentation/` in this skill is a complete doc (slides as records,
 present mode, images through references): copy its patterns.
@@ -299,8 +550,8 @@ reference key), `kicker`, `title`, `subtitle`, `bullets`, `image`,
 muted, accent, surface}, fonts: {heading, body}, items: {<item>: style},
 boxes: {<layout>: {<item>: box}}}`. Fonts: System, Inter, DM Sans, Manrope,
 Space Grotesk, IBM Plex Sans, Archivo, Fraunces, Playfair Display, Source
-Serif 4, IBM Plex Mono, JetBrains Mono. The deck keeps following the
-template, so it gets its improvements.
+Serif 4, IBM Plex Mono, JetBrains Mono. The deck is a doc of the built-in
+type, so it gets its improvements.
 
 **Notes, minutes and other pages of text: start from the built-in Note
 template** (`list {templates: true}`, `"builtin": true`, title "Note"), then

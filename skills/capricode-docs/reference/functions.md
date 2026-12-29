@@ -90,7 +90,61 @@ button write what the viewer couldn't, so check in `run` what is allowed.
   doc, or a list; `once: "key"` never sends that key twice),
   `lm.setFields({...})`, `lm.add(collection, data)` (a new record of this
   doc), `lm.entry(fields)` (form runs only: an entry doc),
-  `lm.later(name, opts)`. At most 20 writes per run.
+  `lm.mail(...)` (below), `lm.later(name, opts)`. At most 20 writes per run.
+- Mail: `lm.mail({to, subject, text, links?}, {once?})` sends plain text
+  (no HTML) in a fixed frame: from "‹person› via Capricode Docs",
+  Reply-To that person, the links under the text, a footer with
+  unsubscribe. `to`: email addresses and/or `"viewers"`, `"editors"`,
+  `"owners"` (1–50 in all); `links: [{doc, label?}]` docs the run
+  reaches. People who can see the doc can always be mailed. Any other
+  address (crew without an account, customers, suppliers) only when an
+  admin switched mail to outside addresses on for the space, and only
+  from an `on.call` function a person calls who is an editor of the doc
+  (with `runAs: "doc"`, `ctx.caller`): never from `when`, `change`,
+  `later` or a schedule. In a form run only the address entered in that
+  entry, once (a confirmation). Limits a day: 300 recipients per doc,
+  1000 per space, 20 to one address. Don't put secrets or anything the
+  recipients shouldn't keep in the text; link the doc instead (who opens
+  the link still needs access). `lm.mail` returns `{to: [{email, status}]}`
+  (`sending`, `unsubscribed`, `limited`): keep it in the doc, e.g.
+  `lm.add("mails", {at: ctx.now, by: ctx.caller?.name, subject, to: r.to})`,
+  and show those records next to the button that sends, so people see who
+  got it and who didn't. Nothing else keeps a history for the doc.
+- Other docs (not in form runs), only those the run may edit (as the doc:
+  itself and below, plus what was shared with the doc; for calls also only
+  what the caller may edit): `lm.setFields({...}, {doc: id})`,
+  `lm.create({parent, name, template?, title?, fields?})` (returns the new
+  doc's id at once, so a later `lm.create` can use it as `parent`; from a
+  template as the New menu makes it, else a plain doc; a name already taken
+  in `parent` refuses the whole run, which makes a natural guard against
+  doubles: name docs by what must be unique, such as the person),
+  `lm.trash(id)` (never the doc itself or a folder above it). All or
+  nothing with the run's other writes. To reach a template outside the doc,
+  share the template's folder (or the space) with the doc as viewer.
+- Keep what was sent: `lm.export(output, {name?, saveTo?, options?, then?,
+  args?})` renders an output of the doc (its PDF, a module's file) after
+  the run's writes are in and saves it as a new file (default: in the doc
+  itself; a name taken gets " (1)"). It returns the export's id at once;
+  `then: "fn"` (a function with `on.later`) runs when it's done or failed,
+  with `args.export = {id, status, error, file, name}`, so the doc can
+  record the file:
+  ```js
+  export const markSent = {
+    on: { call: { role: "editor" } },
+    run(doc, ctx) {
+      lm.setFields({ status: "sent", sent_on: ctx.today });
+      lm.export("pdf", { name: `${doc.fields.number} (sent ${ctx.today})`, then: "pdfSaved", args: { what: "sent" } });
+    },
+  };
+  export const pdfSaved = {
+    on: { later: true },
+    run(doc, ctx, args) {
+      if (args.export.status === "done") lm.add("pdfs", { file: args.export.file, name: args.export.name, what: args.what, at: ctx.now });
+    },
+  };
+  ```
+  Only in calls that run as the person (no `runAs: "doc"`, no background
+  triggers): the export renders with the caller's access ∩ the doc's.
 - Don't use `Date.now()` or `new Date()` without an argument: use
   `doc.today` / `doc.now`.
 

@@ -1,0 +1,16 @@
+{
+  "state": {
+    "presenter": { "active": false }
+  },
+  "theme": {
+    "main": {}
+  },
+  "slides": {
+    "s1": { "order": 1, "layout": "title", "kicker": "Capricode Docs", "title": "A presentation you design freely", "subtitle": "Every element on a slide can be moved, resized and styled. Press E to try it.", "note": "Opening: this deck is a live document. Everyone with it open sees edits as they happen." },
+    "s2": { "order": 2, "layout": "bullets", "kicker": "Designing", "title": "Click an element, then shape it", "bullets": ["**Move** it with the ⠿ grip, **resize** it with the handles, nudge it with the arrow keys", "**Style** it in the panel: font, size, weight, color, fill, alignment, spacing", "**Hide** what a slide doesn't need, or show an element its layout leaves out"], "note": "The panel on the right shows the selected element. Click the slide's background for its layout, background and elements." },
+    "s3": { "order": 3, "layout": "bullets", "kicker": "One slide or all", "title": "Change one slide, or the whole deck", "bullets": ["**This slide**: the change stays on the current slide", "**All slides**: it becomes the deck's theme, for every slide", "**Use on all slides** turns a slide's design of an element into the theme"], "note": "Positions set for all slides apply to every slide with the same layout." },
+    "s4": { "order": 4, "layout": "statement", "kicker": "Theme", "title": "Colors and fonts for the whole deck.", "subtitle": "Select the slide, switch to All slides, and pick the theme's colors and fonts.", "note": "Without theme colors the deck follows light and dark mode." },
+    "s5": { "order": 5, "layout": "bullets", "kicker": "Presenting", "title": "Everyone sees the same slide, at once", "bullets": ["**Present**: whoever follows sees your slide", "**Notes** for the speaker, **Slides** for the overview (drag to reorder)", "Agents and scripts write slides through the API; open decks update live"], "note": "Demo: press Present, have someone follow on their phone." },
+    "s6": { "order": 6, "layout": "statement", "kicker": "Try it", "title": "Press E and move this sentence.", "subtitle": "Your edit shows for everyone with this deck open.", "note": "End.", "style": { "title": { "align": "center" }, "subtitle": { "align": "center" }, "kicker": { "align": "center" } }, "boxes": { "kicker": { "x": 20, "y": 4, "w": 60, "h": 5 }, "subtitle": { "x": 10, "y": 66, "w": 80, "h": 20 } } }
+  }
+}

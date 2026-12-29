@@ -1,0 +1,45 @@
+/* The site's look (the published pages and the editor's canvas). The accent
+   comes from the site's settings (--accent on <body>). */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; color: #1c1d21; background: #fff;
+  font: 17px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --accent: #2f6fed; --muted: #5f6470; --line: #e6e7eb; --width: 68rem;
+}
+a { color: var(--accent); }
+img { max-width: 100%; display: block; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 0.5em; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); }
+h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); }
+h3 { font-size: 1.15rem; }
+p { margin: 0 0 1em; }
+
+.site-head, main > *, .site-foot { width: min(var(--width), 100% - 2.5rem); margin-inline: auto; }
+.site-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 0; flex-wrap: wrap; }
+.site-name { font-weight: 700; font-size: 1.1rem; color: inherit; text-decoration: none; }
+.site-head nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.site-head nav a { color: var(--muted); text-decoration: none; }
+.site-head nav a:hover, .site-head nav a[aria-current] { color: inherit; }
+.site-foot { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--muted); font-size: 0.9rem; margin-top: 4rem; }
+
+main > section, main > figure, main > blockquote, main > p { margin-top: 3.5rem; margin-bottom: 0; }
+.button { display: inline-block; background: var(--accent); color: #fff; padding: 0.7em 1.3em; border-radius: 0.5em; text-decoration: none; font-weight: 600; }
+.button:hover { filter: brightness(1.08); }
+
+.b-hero { padding: clamp(3rem, 8vw, 6rem) 0 1rem; }
+.b-hero p { font-size: 1.25rem; color: var(--muted); max-width: 38rem; }
+.b-hero.has-image { width: 100%; padding: clamp(5rem, 14vw, 10rem) max(1.25rem, (100% - var(--width)) / 2); background-size: cover; background-position: center; color: #fff; position: relative; isolation: isolate; }
+.b-hero.has-image::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.15)); z-index: -1; }
+.b-hero.has-image p { color: rgb(255 255 255 / 0.88); }
+.b-text { max-width: 44rem; }
+.b-image figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 0.6rem; }
+.b-image img { border-radius: 0.6rem; }
+.b-image.wide { width: 100%; }
+.b-image.wide img { border-radius: 0; width: 100%; }
+.b-image.wide figcaption { width: min(var(--width), 100% - 2.5rem); margin-inline: auto; }
+.b-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2rem; }
+.b-columns p { color: var(--muted); }
+.b-quote { border-left: 3px solid var(--accent); padding-left: 1.5rem; max-width: 44rem; }
+.b-quote p { font-size: 1.35rem; line-height: 1.45; margin-bottom: 0.4em; }
+.b-quote cite { color: var(--muted); font-style: normal; }

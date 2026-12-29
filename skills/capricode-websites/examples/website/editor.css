@@ -1,0 +1,81 @@
+/* The editor's own controls, around and on top of the site (site.css).
+   Everything here is prefixed ed- so the site's styles stay the site's. */
+body { padding-top: 3.25rem; }
+.ed-top {
+  position: fixed; inset: 0 0 auto; z-index: 20; height: 3.25rem;
+  display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem;
+  background: #fff; border-bottom: 1px solid #e3e4e8; font: 14px/1.2 system-ui, sans-serif; color: #1c1d21;
+}
+.ed-grow { flex: 1; }
+.ed-page { display: flex; align-items: center; gap: 0.4rem; color: #5f6470; }
+.ed-page select, .ed-panel input, .ed-panel textarea, .ed-panel select {
+  font: inherit; color: inherit; border: 1px solid #d5d7dd; border-radius: 6px; padding: 0.35rem 0.5rem; background: #fff;
+}
+.ed-btn {
+  font: 14px/1.2 system-ui, sans-serif; border: 1px solid #d5d7dd; background: #fff; color: #1c1d21;
+  border-radius: 6px; padding: 0.4rem 0.7rem; cursor: pointer;
+}
+.ed-btn:hover { background: #f3f4f6; }
+.ed-btn.primary { background: #1c1d21; border-color: #1c1d21; color: #fff; }
+.ed-btn.danger { color: #c0262d; }
+.ed-btn:focus-visible, .ed-icon:focus-visible { outline: 2px solid #2f6fed; outline-offset: 2px; }
+html:not(.can-edit) .ed-top button, html:not(.can-edit) .ed-tools, html:not(.can-edit) .ed-add { display: none !important; }
+
+/* Texts written in place. */
+.can-edit [data-f] { outline: none; border-radius: 3px; cursor: text; min-width: 1ch; }
+.can-edit [data-f]:hover { box-shadow: 0 0 0 1px rgb(47 111 237 / 0.35); }
+.can-edit [data-f]:focus { box-shadow: 0 0 0 2px rgb(47 111 237 / 0.7); }
+.can-edit [data-f]:empty::before { content: attr(data-placeholder); color: rgb(127 130 140 / 0.8); }
+
+/* A block: its tools on hover or when something in it has focus. */
+[data-block] { position: relative; }
+.can-edit [data-block]:hover, .can-edit [data-block]:focus-within { box-shadow: 0 0 0 1px rgb(47 111 237 / 0.25); }
+.ed-tools {
+  position: absolute; top: -0.9rem; right: 0.5rem; z-index: 5; display: none; gap: 2px;
+  background: #1c1d21; border-radius: 7px; padding: 2px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+}
+[data-block]:hover > .ed-tools, [data-block]:focus-within > .ed-tools { display: flex; }
+.ed-icon {
+  font: 600 12px/1 system-ui, sans-serif; color: #fff; background: none; border: 0; border-radius: 5px;
+  padding: 0.35rem 0.5rem; cursor: pointer;
+}
+.ed-icon:hover { background: rgb(255 255 255 / 0.15); }
+.ed-icon:disabled { opacity: 0.35; cursor: default; }
+.b-image .placeholder {
+  display: grid; place-items: center; min-height: 12rem; border: 2px dashed #d5d7dd; border-radius: 0.6rem;
+  color: #5f6470; cursor: pointer; font-size: 0.95rem;
+}
+
+/* Adding a block: a line between blocks with a + in the middle. */
+.ed-add { display: flex; align-items: center; gap: 0.75rem; margin-top: 1.5rem !important; opacity: 0; transition: opacity 0.15s; }
+.ed-add:hover, .ed-add:focus-within, .ed-add.last { opacity: 1; }
+.ed-add::before, .ed-add::after { content: ""; flex: 1; border-top: 1px dashed #c9cbd2; }
+.ed-add button { font: 13px/1 system-ui, sans-serif; border: 1px solid #c9cbd2; background: #fff; color: #5f6470; border-radius: 999px; padding: 0.35rem 0.8rem; cursor: pointer; }
+.ed-add button:hover { color: #1c1d21; border-color: #1c1d21; }
+.ed-menu {
+  position: absolute; z-index: 30; background: #fff; border: 1px solid #e3e4e8; border-radius: 8px; padding: 4px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); font: 14px/1.2 system-ui, sans-serif; min-width: 11rem;
+}
+.ed-menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0.5rem 0.7rem; border-radius: 5px; cursor: pointer; font: inherit; color: #1c1d21; }
+.ed-menu button:hover, .ed-menu button:focus-visible { background: #f3f4f6; outline: none; }
+
+/* Settings of a page, the site or a block. */
+.ed-panel {
+  border: 0; border-radius: 12px; padding: 1.25rem; width: min(26rem, 100vw - 2rem);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.25); font: 14px/1.4 system-ui, sans-serif; color: #1c1d21;
+}
+.ed-panel::backdrop { background: rgb(20 22 28 / 0.35); }
+.ed-panel h2 { font-size: 1.05rem; margin: 0 0 1rem; letter-spacing: 0; }
+.ed-panel label { display: grid; gap: 0.3rem; margin-bottom: 0.85rem; color: #5f6470; }
+.ed-panel label.check { display: flex; align-items: center; gap: 0.5rem; color: #1c1d21; }
+.ed-panel input:not([type=checkbox]), .ed-panel textarea, .ed-panel select { width: 100%; color: #1c1d21; }
+.ed-panel .hint { font-size: 12px; color: #7a7f8a; }
+.ed-panel .ed-image { display: flex; align-items: center; gap: 0.5rem; }
+.ed-panel .ed-image img { width: 4rem; height: 3rem; object-fit: cover; border-radius: 4px; }
+.ed-actions { display: flex; gap: 0.5rem; margin-top: 1.25rem; }
+
+@media (max-width: 640px) {
+  .ed-page { font-size: 0; gap: 0; }
+  .ed-page select { font-size: 14px; max-width: 9rem; }
+  #site-settings { display: none; }
+}

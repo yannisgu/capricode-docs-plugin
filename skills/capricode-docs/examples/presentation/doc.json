@@ -1,0 +1,5 @@
+{
+  "outputs": {
+    "pdf": { "label": "PDF", "type": "application/pdf" }
+  }
+}
